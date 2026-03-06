@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Волшебная Тапалка</title>
+    
+    <!-- PWA (Приложение для iPhone и Android) -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Звезда">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Comfortaa', cursive;
+            background-color: #0b0c10;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(76, 29, 149, 0.6) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(14, 116, 144, 0.6) 0%, transparent 50%);
+            height: 100vh;
+            overflow: hidden;
+            /* Мобильные оптимизации: отключаем скролл, зум и выделение */
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            color: white;
+            position: relative;
+        }
+
+        /* Звездное небо */
+        .space-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .stars1 { background: radial-gradient(2px 2px at 40px 60px, #fff, rgba(0,0,0,0)), radial-gradient(2px 2px at 20px 50px, rgba(255,255,255,0.8), rgba(0,0,0,0)), radial-gradient(2px 2px at 30px 100px, #fff, rgba(0,0,0,0)), radial-gradient(2px 2px at 40px 60px, #fff, rgba(0,0,0,0)), radial-gradient(2px 2px at 110px 90px, #fff, rgba(0,0,0,0)), radial-gradient(2px 2px at 190px 150px, #fff, rgba(0,0,0,0)); background-repeat: repeat; background-size: 200px 200px; animation: twinkle 3s infinite; }
+        .stars2 { background: radial-gradient(3px 3px at 50px 160px, rgba(255,255,255,0.9), rgba(0,0,0,0)), radial-gradient(2px 2px at 90px 40px, #fff, rgba(0,0,0,0)), radial-gradient(3px 3px at 130px 80px, #fff, rgba(0,0,0,0)); background-repeat: repeat; background-size: 300px 300px; animation: twinkle 4s infinite reverse; }
+
+        @keyframes twinkle { 0% { opacity: 0.6; } 50% { opacity: 1; transform: scale(1.02); } 100% { opacity: 0.6; } }
+
+        .star-container {
+            transition: filter 0.05s ease-out;
+            filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.8));
+            position: absolute;
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(-50%);
+            z-index: 20;
+            transform-origin: center bottom;
+        }
+
+        /* Синее неоновое свечение при взрыве */
+        .star-stunned {
+            filter: hue-rotate(180deg) brightness(1.3) drop-shadow(0 0 30px cyan) !important;
+            opacity: 1 !important;
+            transition: filter 0.5s ease-out !important;
+        }
+
+        .star-relight {
+            animation: relightFlash 0.6s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes relightFlash {
+            0% { filter: brightness(3) drop-shadow(0 0 50px white); transform: translateX(-50%) scale(1.2); }
+            100% { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.8)); transform: translateX(-50%) scale(1); }
+        }
+
+        .floating-text {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8), 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 50;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-100px) scale(1.5) rotate(var(--rot)); opacity: 0; }
+        }
+
+        .upgrade-card {
+            transition: transform 0.1s, box-shadow 0.1s;
+            background: rgba(20, 20, 40, 0.8);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Hover effect only for devices that support hover (desktop) */
+        @media (hover: hover) {
+            .upgrade-card:hover { transform: translateY(-5px); box-shadow: 0 0 20px rgba(120, 0, 255, 0.4); }
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: explode 0.8s ease-out forwards;
+            z-index: 40;
+        }
+
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(0.5) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.5) rotate(var(--rot)); opacity: 0; }
+        }
+
+        .pulse { animation: pulse-animation 2s infinite; }
+        @keyframes pulse-animation {
+            0% { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5)); }
+            50% { filter: drop-shadow(0 0 40px rgba(255, 215, 0, 1)); }
+            100% { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5)); }
+        }
+
+        .shockwave {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: expandShockwave ease-out forwards;
+            z-index: 30;
+        }
+
+        @keyframes expandShockwave {
+            0% { width: 0; height: 0; opacity: 1; transform: translate(-50%, -50%); border-width: 15px; }
+            100% { width: var(--max-size); height: var(--max-size); opacity: 0; transform: translate(-50%, -50%); border-width: 1px; }
+        }
+
+        .ufo-entity {
+            position: absolute;
+            font-size: 2.5rem;
+            z-index: 17;
+            pointer-events: none;
+            filter: drop-shadow(0 0 10px rgba(255, 0, 255, 0.8));
+            transform: translate(-50%, -50%);
+        }
+        @media (min-width: 640px) { .ufo-entity { font-size: 3rem; } }
+
+        /* --- ЭФФЕКТ ВЗРЫВА НЛО --- */
+        .ufo-explosion {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 50, 0, 0.9) 0%, rgba(255, 150, 0, 0.5) 40%, transparent 70%);
+            animation: slowBoom 1.5s ease-out forwards;
+            pointer-events: none;
+            z-index: 18;
+            mix-blend-mode: screen;
+            transform: translate(-50%, -50%);
+        }
+        @keyframes slowBoom {
+            0% { width: 10px; height: 10px; opacity: 1; }
+            40% { opacity: 0.9; background: radial-gradient(circle, rgba(255, 100, 0, 0.7) 0%, rgba(200, 50, 0, 0.3) 50%, transparent 80%); }
+            100% { width: 220px; height: 220px; opacity: 0; background: radial-gradient(circle, rgba(100, 0, 0, 0.2) 0%, transparent 60%); }
+        }
+
+        .laser-beam {
+            position: absolute;
+            background: #ff00ff;
+            height: 4px;
+            transform-origin: left center;
+            pointer-events: none;
+            z-index: 16;
+            animation: laserFade 0.3s ease-out forwards;
+            box-shadow: 0 0 15px #ff00ff, 0 0 5px #fff;
+        }
+
+        @keyframes laserFade { 0% { opacity: 1; } 100% { opacity: 0; width: 0; } }
+
+        .grav-wave {
+            position: absolute;
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            animation: ripple 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.3), inset 0 0 10px rgba(0, 255, 255, 0.2);
+        }
+
+        @keyframes ripple {
+            0% { width: 5px; height: 5px; opacity: 0.8; border-width: 3px; }
+            100% { width: 100px; height: 100px; opacity: 0; border-width: 0px; }
+        }
+
+        /* --- БУСТЕРЫ И ХВОСТЫ КОМЕТ --- */
+        .booster-orb {
+            position: absolute;
+            width: 46px; 
+            height: 46px; 
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 60;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s;
+            background-color: #000000; 
+            backdrop-filter: blur(4px);
+        }
+        @media (min-width: 640px) {
+            .booster-orb { width: 54px; height: 54px; font-size: 1.8rem; }
+        }
+        .booster-orb:active { transform: translate(-50%, -50%) scale(1.2); }
+        
+        .booster-trail {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 59;
+            transform: translate(-50%, -50%);
+            animation: trailFade 0.8s ease-out forwards;
+        }
+        @keyframes trailFade {
+            0% { opacity: 0.8; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+        }
+
+        .boost-icon { animation: popIn 0.3s cubic-bezier(0.1, 0.8, 0.3, 1); }
+        @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+        /* Полоса времени для бустов */
+        .boost-timer-bar {
+            height: 4px;
+            background-color: white;
+            border-radius: 2px;
+            margin-top: 6px;
+            width: 100%;
+            transform-origin: left;
+        }
+        @keyframes shrinkBar {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+
+        /* Зоны шкалы */
+        .scale-zone {
+            width: 100%;
+            opacity: 0.4;
+            transition: all 0.2s ease;
+        }
+        .zone-active {
+            opacity: 1 !important;
+            filter: brightness(1.2);
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.8);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- Фон космоса -->
+    <div class="space-bg stars1"></div>
+    <div class="space-bg stars2"></div>
+
+    <!-- Кнопка на весь экран -->
+    <button id="fs-btn" class="absolute top-2 right-2 sm:top-4 sm:right-4 bg-white/20 active:bg-white/40 border-2 border-white/50 rounded-xl p-2 sm:p-3 text-xs sm:text-base text-white backdrop-blur-md transition-all z-50">
+        🔲 Во весь экран
+    </button>
+
+    <!-- Общий счет -->
+    <div class="absolute top-2 w-full text-center text-gray-400 text-[10px] sm:text-sm font-bold tracking-[0.1em] sm:tracking-[0.2em] uppercase z-40 pointer-events-none drop-shadow-md pr-16">
+        Общий счет: <span id="total-score-value" class="text-white">0</span>
+    </div>
+
+    <!-- Активные бусты -->
+    <div id="active-boosts" class="absolute right-2 sm:right-4 top-16 sm:top-20 flex flex-col gap-2 items-end z-40 pointer-events-none"></div>
+
+    <!-- Индикаторы по центру (Комбо и Ворнинг) -->
+    <div class="absolute top-24 sm:top-32 left-1/2 transform -translate-x-1/2 z-30 pointer-events-none text-center w-full">
+        <div id="combo-display" class="text-4xl sm:text-5xl font-black text-green-400 drop-shadow-[0_0_15px_lime] transition-all duration-200 opacity-0 scale-50">x1.00</div>
+        <div id="overheat-warning" class="text-xl sm:text-3xl font-bold text-red-500 drop-shadow-[0_0_15px_red] animate-pulse hidden mt-1 sm:mt-2">ВНИМАНИЕ! ПЕРЕГРЕВ!</div>
+    </div>
+
+    <!-- Верхняя панель со счетом и перегревом (Компактная для мобильных) -->
+    <div class="w-full max-w-3xl bg-black/40 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-6 mt-10 sm:mt-4 flex justify-between items-center shadow-[0_0_30px_rgba(255,0,255,0.3)] border-2 border-fuchsia-500 z-10 gap-2 sm:gap-4">
+        <div class="flex-1 min-w-0 text-left">
+            <p class="text-fuchsia-400 text-[10px] sm:text-lg font-bold truncate">Энергия:</p>
+            <h1 id="score" class="text-2xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-fuchsia-400 drop-shadow-lg truncate leading-none mt-1">0</h1>
+        </div>
+        
+        <!-- Горизонтальная шкала перегрева по центру -->
+        <div class="flex-1 min-w-[70px] sm:min-w-[100px] flex flex-col items-center justify-center">
+            <div class="w-full h-2 sm:h-5 bg-black/60 rounded-full border-2 border-red-500/50 overflow-hidden relative shadow-[inset_0_0_10px_black]">
+                <div id="overheat-bar-horizontal" class="absolute left-0 top-0 h-full bg-gradient-to-r from-orange-500 to-red-600 shadow-[0_0_15px_red]" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <div class="flex-1 min-w-0 text-right">
+            <p class="text-cyan-400 text-[10px] sm:text-sm font-bold truncate">Мощность: <span id="click-value" class="text-white">1</span></p>
+        </div>
+    </div>
+
+    <!-- Центральная область для тапания И ШКАЛЫ -->
+    <div id="physics-area" class="relative flex-grow w-full z-10 mt-2 mb-2 sm:mt-4 sm:mb-4">
+        
+        <!-- ТОЧНАЯ ШКАЛА ВЫСОТЫ -->
+        <div class="absolute left-2 sm:left-4 z-20 flex items-center" style="top: 80px; bottom: 120px;">
+            <!-- Сама шкала -->
+            <div id="scale-container" class="h-full w-3 sm:w-8 rounded-full border-2 border-white/40 shadow-[0_0_20px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col relative">
+                <div id="zone-red" class="scale-zone h-[20%] bg-[#ef4444]"></div>
+                <div id="zone-green" class="scale-zone h-[60%] bg-[#22c55e]"></div>
+                <div id="zone-yellow" class="scale-zone h-[20%] bg-[#facc15]"></div>
+            </div>
+            
+            <!-- Ползунок-стрелочка -->
+            <div id="scale-arrow" class="absolute w-0 h-0 border-t-[6px] border-b-[6px] border-r-[8px] sm:border-t-[8px] sm:border-b-[8px] sm:border-r-[12px] border-t-transparent border-b-transparent border-r-white z-20 drop-shadow-[0_0_5px_white]" style="left: 100%; margin-left: 4px; sm:margin-left: 8px; bottom: 0%; transform: translateY(50%);"></div>
+        </div>
+
+        <div id="tap-target" class="star-container cursor-pointer pulse select-none">
+            <!-- SVG Звездочка (Адаптивный размер для телефонов и ПК) -->
+            <svg class="w-40 h-40 sm:w-[280px] sm:h-[280px]" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="url(#star-grad)" stroke="#FFFFFF" stroke-width="0.5" stroke-linejoin="round"/>
+                <circle cx="9" cy="11" r="1.5" fill="#111"/>
+                <circle cx="15" cy="11" r="1.5" fill="#111"/>
+                <path d="M10 15.5C10 15.5 11 17 12 17C13 17 14 15.5 14 15.5" stroke="#111" stroke-width="1.5" stroke-linecap="round"/>
+                <defs>
+                    <linearGradient id="star-grad" x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#FFF700"/>
+                        <stop offset="1" stop-color="#FF8C00"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Нижняя панель с магазином (Адаптивная сетка) -->
+    <div class="w-full max-w-4xl grid grid-cols-2 gap-2 sm:gap-4 mb-4 sm:mb-8 z-10">
+        <button id="buy-click" class="upgrade-card border-b-4 border-cyan-600 active:border-b-0 active:translate-y-1 rounded-xl sm:rounded-2xl p-2 sm:p-4 flex flex-col sm:flex-row items-center gap-1 sm:gap-4 text-white">
+            <div class="bg-cyan-500/30 rounded-full p-2 sm:p-3 text-xl sm:text-3xl shadow-[0_0_15px_rgba(0,255,255,0.5)]">⚡</div>
+            <div class="text-center sm:text-left">
+                <h3 class="font-bold text-cyan-300 text-xs sm:text-xl leading-tight">Супер-импульс</h3>
+                <p class="text-[10px] sm:text-sm text-gray-300 mt-1">Цена: <span id="click-price" class="text-yellow-400 font-bold">10</span></p>
+            </div>
+        </button>
+
+        <button id="buy-auto" class="upgrade-card border-b-4 border-fuchsia-600 active:border-b-0 active:translate-y-1 rounded-xl sm:rounded-2xl p-2 sm:p-4 flex flex-col sm:flex-row items-center gap-1 sm:gap-4 text-white">
+            <div class="bg-fuchsia-500/30 rounded-full p-2 sm:p-3 text-xl sm:text-3xl shadow-[0_0_15px_rgba(255,0,255,0.5)]">🛸</div>
+            <div class="text-center sm:text-left">
+                <h3 class="font-bold text-fuchsia-300 text-xs sm:text-xl leading-tight">НЛО-помощник</h3>
+                <p class="text-[10px] sm:text-sm text-gray-300 mt-1">Цена: <span id="auto-price" class="text-yellow-400 font-bold">50</span></p>
+            </div>
+        </button>
+    </div>
+
+    <script>
+        // --- ИГРОВЫЕ ПЕРЕМЕННЫЕ ---
+        let score = 0;
+        let totalScore = 0;
+        let clickPower = 1;
+        let autoValue = 0;
+        let clickUpgradePrice = 10;
+        let autoUpgradePrice = 50;
+
+        let comboMultiplier = 1.0;
+        let overheat = 0; 
+        let isStunned = false;
+        
+        let boostDoubleScore = false;
+        let boostNoOverheat = false;
+
+        // Элементы DOM
+        const scoreEl = document.getElementById('score');
+        const totalScoreEl = document.getElementById('total-score-value');
+        const clickValueEl = document.getElementById('click-value');
+        const tapTarget = document.getElementById('tap-target');
+        const clickPriceEl = document.getElementById('click-price');
+        const autoPriceEl = document.getElementById('auto-price');
+        const buyClickBtn = document.getElementById('buy-click');
+        const buyAutoBtn = document.getElementById('buy-auto');
+        const fsBtn = document.getElementById('fs-btn');
+        
+        const scaleArrow = document.getElementById('scale-arrow');
+        const overheatBar = document.getElementById('overheat-bar-horizontal');
+        const comboDisplay = document.getElementById('combo-display');
+        const overheatWarning = document.getElementById('overheat-warning');
+        const activeBoostsContainer = document.getElementById('active-boosts');
+
+        const zoneRed = document.getElementById('zone-red');
+        const zoneGreen = document.getElementById('zone-green');
+        const zoneYellow = document.getElementById('zone-yellow');
+
+        // Звуковой движок
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration, vol = 0.5) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playBlasterSound() {
+            playTone(900 + Math.random() * 200, 'sawtooth', 0.15, 0.3);
+        }
+
+        function playPowerupSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        fsBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                fsBtn.innerText = "↙️ Выйти";
+            } else {
+                document.exitFullscreen();
+                fsBtn.innerText = "🔲 Во весь экран";
+            }
+        });
+
+        function updateUI() {
+            scoreEl.innerText = Math.floor(score);
+            totalScoreEl.innerText = Math.floor(totalScore);
+            clickValueEl.innerText = clickPower;
+            
+            clickPriceEl.innerText = clickUpgradePrice;
+            autoPriceEl.innerText = autoUpgradePrice;
+
+            buyClickBtn.style.opacity = score >= clickUpgradePrice ? "1" : "0.6";
+            buyAutoBtn.style.opacity = score >= autoUpgradePrice ? "1" : "0.6";
+        }
+
+        function updateComboUI() {
+            if (comboMultiplier > 1.0 && !isStunned) {
+                comboDisplay.innerText = `x${comboMultiplier.toFixed(2)}`;
+                comboDisplay.style.opacity = 1;
+                comboDisplay.style.transform = `scale(${Math.min(1 + (comboMultiplier-1)*0.1, 1.5)})`;
+            } else {
+                comboDisplay.style.opacity = 0;
+                comboDisplay.style.transform = 'scale(0.5)';
+            }
+        }
+
+        // --- ФИЗИКА И МЕХАНИКИ ЗОН ---
+        let starY = 0;
+        let starVy = 0;
+        const gravity = -0.51; 
+        const jumpPower = 7; 
+        const bounceFactor = 0.5;
+        let currentScale = 1;
+        let lastSoundTime = 0;
+
+        const keysPressed = {};
+        let isInteractionDown = false;
+        const activeUFOs = []; 
+        
+        let lastFrameTime = performance.now(); 
+
+        function physicsLoop() {
+            const now = performance.now();
+            let dt = now - lastFrameTime;
+            if (dt > 100) dt = 16.66; 
+            lastFrameTime = now;
+
+            starVy += gravity;
+            starY += starVy;
+
+            const physicsArea = document.getElementById('physics-area');
+            // Адаптивная высота звезды для расчета шкалы
+            const starSize = window.innerWidth < 640 ? 160 : 280; 
+            const maxHeight = physicsArea ? Math.max(10, physicsArea.clientHeight - starSize) : 500;
+
+            if (starY <= 0) {
+                starY = 0;
+                if (starVy < -5) {
+                    playTone(150, 'square', 0.1); 
+                    const starRect = tapTarget.getBoundingClientRect();
+                    createParticles(starRect.left + starRect.width / 2, starRect.bottom, false);
+                    starVy = -starVy * bounceFactor;
+                } else starVy = 0;
+            }
+            if (starY > maxHeight) { starY = maxHeight; starVy = -2; }
+
+            const heightPercent = Math.max(0, Math.min(1, starY / maxHeight));
+            
+            if (scaleArrow) {
+                scaleArrow.style.bottom = `${heightPercent * 100}%`;
+            }
+
+            if (zoneRed) zoneRed.classList.remove('zone-active');
+            if (zoneGreen) zoneGreen.classList.remove('zone-active');
+            if (zoneYellow) zoneYellow.classList.remove('zone-active');
+
+            if (!isStunned) {
+                if (heightPercent >= 0.20 && heightPercent <= 0.80) {
+                    if (zoneGreen) zoneGreen.classList.add('zone-active');
+                    comboMultiplier = Math.min(comboMultiplier + 0.6 * (dt / 1000), 10.0);
+                    if (!boostNoOverheat) overheat = Math.max(0, overheat - 20 * (dt / 1000));
+                } else {
+                    comboMultiplier = Math.max(1.0, comboMultiplier - 0.9 * (dt / 1000));
+                    
+                    if (heightPercent > 0.80) {
+                        if (zoneRed) zoneRed.classList.add('zone-active');
+                        if (!boostNoOverheat) {
+                            overheat += 50 * (dt / 1000); 
+                            if (overheat >= 100) {
+                                overheat = 100;
+                                triggerSupernova();
+                            }
+                        }
+                    } else {
+                        if (zoneYellow) zoneYellow.classList.add('zone-active');
+                        if (!boostNoOverheat) overheat = Math.max(0, overheat - 40 * (dt / 1000));
+                    }
+                }
+            }
+            
+            updateComboUI(); 
+
+            overheatBar.style.width = `${overheat}%`;
+            if (overheat > 70 && !isStunned) overheatWarning.classList.remove('hidden');
+            else overheatWarning.classList.add('hidden');
+
+            tapTarget.style.transform = `translateX(-50%) translateY(${-starY}px) scale(${currentScale})`;
+            if (currentScale < 1) currentScale += 0.02;
+
+            const tapRect = tapTarget.getBoundingClientRect();
+            const sX = tapRect.left + tapRect.width / 2;
+            const sY = tapRect.top + tapRect.height / 2;
+
+            activeUFOs.forEach(ufo => {
+                if (now > ufo.nextTargetTime) {
+                    ufo.targetAngle += (Math.random() - 0.5) * 2.5; 
+                    // Адаптивная орбита НЛО
+                    const dist = window.innerWidth < 640 ? (120 + Math.random() * 60) : (180 + Math.random() * 120); 
+                    ufo.targetX = sX + Math.cos(ufo.targetAngle) * dist;
+                    ufo.targetY = sY + Math.sin(ufo.targetAngle) * dist;
+                    ufo.nextTargetTime = now + 800 + Math.random() * 1000;
+                }
+                const dx = ufo.targetX - ufo.x; const dy = ufo.targetY - ufo.y;
+                const distToTarget = Math.hypot(dx, dy);
+
+                if (distToTarget > 0) {
+                    const pullStrength = Math.min(distToTarget * 0.0005, 0.08); 
+                    ufo.vx += (dx / distToTarget) * pullStrength;
+                    ufo.vy += (dy / distToTarget) * pullStrength;
+                }
+                ufo.vx += (Math.random() - 0.5) * 0.1; ufo.vy += (Math.random() - 0.5) * 0.1;
+                ufo.vx *= 0.96; ufo.vy *= 0.96;
+                ufo.x += ufo.vx; ufo.y += ufo.vy;
+
+                ufo.el.style.left = ufo.x + 'px'; ufo.el.style.top = ufo.y + 'px';
+            });
+
+            requestAnimationFrame(physicsLoop);
+        }
+        physicsLoop();
+
+        // --- ВЗРЫВ СУПЕРНОВОЙ ---
+        function triggerSupernova() {
+            if (isStunned) return;
+            isStunned = true;
+            comboMultiplier = 1.0;
+            updateComboUI();
+            
+            tapTarget.classList.add('star-stunned');
+            tapTarget.classList.remove('pulse');
+
+            const rect = tapTarget.getBoundingClientRect();
+            const sX = rect.left + rect.width / 2;
+            const sY = rect.top + rect.height / 2;
+
+            createShockwave(sX, sY, 'yellow', '2000px', 1000);
+            playTone(80, 'square', 1.5, 1.0);
+            playTone(200, 'sawtooth', 1.0, 0.5);
+            createParticles(sX, sY, true, 40);
+
+            const ufosToDestroyCount = Math.floor(activeUFOs.length / 2);
+            const indices = activeUFOs.map((_, i) => i).sort(() => Math.random() - 0.5);
+            const victims = new Set(indices.slice(0, ufosToDestroyCount));
+
+            // Делим стоимость на 4
+            autoUpgradePrice = Math.max(50, Math.floor(autoUpgradePrice / 4));
+
+            for (let i = 0; i < activeUFOs.length; i++) {
+                const ufo = activeUFOs[i];
+                const dx = ufo.x - sX;
+                const dy = ufo.y - sY;
+                const dist = Math.hypot(dx, dy) || 1;
+                const waveHitTime = Math.min(dist / 1.0, 1000); 
+
+                if (victims.has(i)) {
+                    ufo.isDoomed = true; 
+                    setTimeout(() => {
+                        const boom = document.createElement('div');
+                        boom.className = 'ufo-explosion';
+                        boom.style.left = ufo.x + 'px';
+                        boom.style.top = ufo.y + 'px';
+                        document.body.appendChild(boom);
+                        setTimeout(() => boom.remove(), 1500);
+
+                        createParticles(ufo.x, ufo.y, true, 15);
+                        playTone(100, 'sawtooth', 0.8, 0.8);
+                        
+                        ufo.el.remove();
+                        const idx = activeUFOs.indexOf(ufo);
+                        if (idx > -1) {
+                            activeUFOs.splice(idx, 1);
+                            updateUI();
+                        }
+                    }, waveHitTime);
+                } else {
+                    setTimeout(() => {
+                        const curDx = ufo.x - sX;
+                        const curDy = ufo.y - sY;
+                        const curDist = Math.hypot(curDx, curDy) || 1;
+                        const pushPower = 15 + Math.random() * 15; 
+                        ufo.vx += (curDx / curDist) * pushPower;
+                        ufo.vy += (curDy / curDist) * pushPower;
+                        ufo.nextTargetTime = performance.now() + 4000;
+                    }, waveHitTime);
+                }
+            }
+
+            setTimeout(() => {
+                overheat = 0; 
+                tapTarget.classList.remove('star-stunned');
+                tapTarget.classList.add('star-relight');
+                playTone(600, 'sine', 0.5, 0.3); 
+                
+                setTimeout(() => {
+                    tapTarget.classList.remove('star-relight');
+                    tapTarget.classList.add('pulse');
+                    isStunned = false; 
+                }, 600);
+            }, 2500); 
+            
+            updateUI();
+        }
+
+        // --- ОСНОВНОЕ ДЕЙСТВИЕ ---
+        function performAction(x, y, isRapid = false) {
+            if (isStunned) return; 
+
+            const finalMulti = comboMultiplier * (boostDoubleScore ? 2 : 1);
+            const earned = Math.max(1, Math.round(clickPower * finalMulti));
+            score += earned;
+            totalScore += earned; 
+            
+            starVy = jumpPower;
+            currentScale = 0.85;
+
+            // --- НОВОЕ: Отгоняем НЛО от места клика ---
+            activeUFOs.forEach(ufo => {
+                if (ufo.isDoomed) return;
+                const dx = ufo.x - x;
+                const dy = ufo.y - y;
+                const dist = Math.hypot(dx, dy);
+                // Радиус отталкивания (меньше на мобильных устройствах)
+                const repelRadius = window.innerWidth < 640 ? 100 : 150;
+                
+                if (dist < repelRadius && dist > 0) {
+                    // Чем ближе курсор к НЛО, тем сильнее толчок. При зажатии (isRapid) сила меньше, чтобы не улетали слишком резко.
+                    const pushPower = (isRapid ? 5 : 20) * (1 - dist / repelRadius);
+                    ufo.vx += (dx / dist) * pushPower;
+                    ufo.vy += (dy / dist) * pushPower;
+                    // Оглушаем их ИИ на секунду, чтобы они поплыли по инерции, а не сопротивлялись сразу
+                    ufo.nextTargetTime = performance.now() + 1000 + Math.random() * 500;
+                }
+            });
+
+            if (!isRapid || Math.random() < 0.2) {
+                createFloatingText(x, y, `+${earned}`);
+                createParticles(x, y);
+            }
+            
+            const now = performance.now();
+            if (!isRapid || now - lastSoundTime > 60) {
+                lastSoundTime = now;
+                const types = ['sine', 'square', 'triangle'];
+                const randomType = types[Math.floor(Math.random() * types.length)];
+                const randomFreq = 300 + Math.random() * 400 + (starY * 0.8); 
+                playTone(randomFreq, randomType, isRapid ? 0.05 : 0.15);
+            }
+            
+            updateUI();
+        }
+
+        setInterval(() => {
+            const anyKeyPressed = Object.values(keysPressed).some(v => v);
+            if ((anyKeyPressed || isInteractionDown) && !isStunned) {
+                const rect = tapTarget.getBoundingClientRect();
+                const x = rect.left + rect.width / 2 + (Math.random() - 0.5) * (rect.width/2);
+                const y = rect.top + rect.height / 2 + (Math.random() - 0.5) * (rect.height/2);
+                performAction(x, y, true);
+            }
+        }, 55);
+
+        // --- МОБИЛЬНЫЕ И ДЕСКТОПНЫЕ ОБРАБОТЧИКИ НАЖАТИЙ ---
+        function handleInteractionStart(e) {
+            if (e.target.closest('button') || e.target.closest('.booster-orb')) return;
+            
+            // Предотвращаем дефолтное поведение для тачей (блокируем зум и скролл экрана)
+            if (e.type === 'touchstart') e.preventDefault(); 
+            
+            isInteractionDown = true;
+            if(!isStunned) {
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                performAction(clientX, clientY);
+            }
+        }
+
+        function handleInteractionEnd() {
+            isInteractionDown = false;
+        }
+
+        document.addEventListener('mousedown', handleInteractionStart, {passive: false});
+        document.addEventListener('touchstart', handleInteractionStart, {passive: false});
+
+        document.addEventListener('mouseup', handleInteractionEnd);
+        document.addEventListener('touchend', handleInteractionEnd);
+        document.addEventListener('touchcancel', handleInteractionEnd);
+
+        let lastMouseX = 0; let lastMouseY = 0;
+        
+        function handleMove(e) {
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            const dx = clientX - lastMouseX; const dy = clientY - lastMouseY;
+            if (Math.hypot(dx, dy) > 25) {
+                createGravWave(clientX, clientY);
+                lastMouseX = clientX; lastMouseY = clientY;
+            }
+        }
+
+        document.addEventListener('mousemove', handleMove);
+        document.addEventListener('touchmove', handleMove, {passive: true});
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.altKey || e.metaKey || e.key.startsWith('F')) return;
+            if (!keysPressed[e.code] && !isStunned) {
+                keysPressed[e.code] = true;
+                const rect = tapTarget.getBoundingClientRect();
+                performAction(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            }
+        });
+        document.addEventListener('keyup', (e) => keysPressed[e.code] = false);
+
+        // --- МАГАЗИН ---
+        buyClickBtn.addEventListener('click', () => {
+            if (score >= clickUpgradePrice) {
+                score -= clickUpgradePrice;
+                clickPower += 1;
+                clickUpgradePrice = Math.round(clickUpgradePrice * 1.5);
+                playTone(800, 'square', 0.3);
+                
+                const rect = tapTarget.getBoundingClientRect();
+                const sX = rect.left + rect.width / 2; const sY = rect.top + rect.height / 2;
+                createShockwave(sX, sY, 'cyan');
+                createParticles(sX, sY, true);
+                
+                activeUFOs.forEach(ufo => {
+                    const dx = ufo.x - sX; const dy = ufo.y - sY;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist > 0) {
+                        const pushPower = 12 + Math.random() * 8; 
+                        ufo.vx += (dx / dist) * pushPower; ufo.vy += (dy / dist) * pushPower;
+                        ufo.nextTargetTime = performance.now() + 2000 + Math.random() * 1000;
+                    }
+                });
+                updateUI();
+            }
+        });
+
+        buyAutoBtn.addEventListener('click', () => {
+            if (score >= autoUpgradePrice) {
+                score -= autoUpgradePrice;
+                autoValue += 1;
+                autoUpgradePrice = Math.round(autoUpgradePrice * 1.8);
+                playTone(1200, 'sine', 0.1);
+                spawnUFO();
+                updateUI();
+            }
+        });
+
+        // --- ВИЗУАЛЬНЫЕ ЭФФЕКТЫ ---
+        function createShockwave(x, y, color = 'cyan', maxSize = '800px', duration = 600) {
+            const wave = document.createElement('div');
+            wave.className = 'shockwave';
+            wave.style.left = `${x}px`; wave.style.top = `${y}px`;
+            wave.style.border = `8px solid ${color}`;
+            wave.style.boxShadow = `0 0 20px ${color}, inset 0 0 20px ${color}`;
+            wave.style.setProperty('--max-size', maxSize);
+            wave.style.animationDuration = `${duration}ms`;
+            document.body.appendChild(wave);
+            setTimeout(() => wave.remove(), duration);
+        }
+
+        function spawnUFO() {
+            const ufoEl = document.createElement('div');
+            ufoEl.className = 'ufo-entity';
+            ufoEl.innerText = '🛸';
+            const startX = Math.random() > 0.5 ? -100 : window.innerWidth + 100;
+            const startY = -50 + Math.random() * (window.innerHeight / 3);
+            document.body.appendChild(ufoEl);
+            
+            activeUFOs.push({
+                el: ufoEl, x: startX, y: startY,
+                vx: (window.innerWidth / 2 - startX) * 0.015,
+                vy: (window.innerHeight / 2 - startY) * 0.015,
+                targetAngle: Math.random() * Math.PI * 2,
+                targetX: window.innerWidth / 2, targetY: window.innerHeight / 2,
+                nextTargetTime: performance.now() + 1500
+            });
+        }
+
+        function shootLaser(ufoData) {
+            if (!ufoData.el || !document.body.contains(ufoData.el)) return;
+            const ufoRect = ufoData.el.getBoundingClientRect();
+            const starRect = tapTarget.getBoundingClientRect();
+            const startX = ufoRect.left + ufoRect.width / 2;
+            const startY = ufoRect.top + ufoRect.height / 2;
+            const endX = starRect.left + starRect.width / 2;
+            const endY = starRect.top + starRect.height / 2;
+
+            if (Math.hypot(endX - startX, endY - startY) > (window.innerWidth < 640 ? 350 : 500)) return; 
+
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+            const laser = document.createElement('div');
+            laser.className = 'laser-beam';
+            laser.style.left = startX + 'px';
+            laser.style.top = startY + 'px';
+            laser.style.width = Math.hypot(endX - startX, endY - startY) + 'px';
+            laser.style.transform = `rotate(${angle}deg)`;
+            document.body.appendChild(laser);
+            setTimeout(() => laser.remove(), 300);
+
+            createParticles(endX, endY, false, 2);
+            playBlasterSound(); 
+
+            if (!isStunned) {
+                starVy = jumpPower * 0.7; 
+                currentScale = 0.85; 
+                const finalMulti = comboMultiplier * (boostDoubleScore ? 2 : 1);
+                const points = Math.max(1, Math.round(clickPower * finalMulti));
+                score += points;
+                totalScore += points; 
+                createFloatingText(endX + (Math.random()-0.5)*50, endY + (Math.random()-0.5)*50, `+${points}`);
+                updateUI();
+            }
+        }
+
+        function createFloatingText(x, y, text) {
+            const el = document.createElement('div');
+            el.className = 'floating-text text-2xl sm:text-4xl';
+            el.innerText = text;
+            el.style.left = `${x - 20}px`; el.style.top = `${y - 20}px`;
+            el.style.setProperty('--rot', `${(Math.random() - 0.5) * 60}deg`);
+            document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
+        }
+
+        function createParticles(x, y, isMega = false, customCount = null) {
+            const emojis = ['✨', '🌟', '☄️', '💫', '💥', '🪐', '🚀'];
+            // Чуть меньше частиц на мобилках для производительности
+            const baseCount = window.innerWidth < 640 ? 2 : 4;
+            const count = customCount || (isMega ? 20 : baseCount + Math.floor(Math.random() * 3) + Math.min(clickPower, 10));
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle text-xl md:text-3xl';
+                p.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                p.style.left = `${x - 10}px`; p.style.top = `${y - 10}px`;
+                const dist = isMega ? (window.innerWidth < 640 ? 150 : 300) : 80 + Math.random() * 100;
+                const angle = Math.random() * Math.PI * 2;
+                p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                p.style.setProperty('--rot', `${(Math.random() - 0.5) * 360}deg`);
+                document.body.appendChild(p); setTimeout(() => p.remove(), 800);
+            }
+        }
+
+        function createGravWave(x, y) {
+            const wave = document.createElement('div');
+            wave.className = 'grav-wave';
+            wave.style.left = `${x}px`; wave.style.top = `${y}px`;
+            document.body.appendChild(wave); setTimeout(() => wave.remove(), 700);
+        }
+
+        setInterval(() => {
+            if (activeUFOs.length > 0) activeUFOs.forEach(ufo => { 
+                if (!ufo.isDoomed && Math.random() < 0.1) shootLaser(ufo); 
+            });
+        }, 100);
+
+        // --- ПРОДВИНУТЫЕ БУСТЫ (МЕТЕОРИТЫ) ---
+        const boostTypes = [
+            { id: 0, icon: '❄️', name: 'Охлаждение', color: '#00ffff', borderColor: '#0891b2' },
+            { id: 1, icon: '⭐', name: 'x2 Очки', color: '#4ade80', borderColor: '#16a34a' },
+            { id: 2, icon: '⚡', name: 'Импульс', color: '#40e0d0', borderColor: '#0d9488' },
+            { id: 3, icon: '🛸', name: 'Флот НЛО', color: '#a855f7', borderColor: '#7e22ce' }
+        ];
+
+        function createTrailParticle(x, y, color) {
+            const trail = document.createElement('div');
+            trail.className = 'booster-trail';
+            trail.style.left = `${x}px`;
+            trail.style.top = `${y}px`;
+            const size = 8 + Math.random() * 12;
+            trail.style.width = `${size}px`;
+            trail.style.height = `${size}px`;
+            trail.style.backgroundColor = color;
+            trail.style.boxShadow = `0 0 10px ${color}`;
+            document.body.appendChild(trail);
+            setTimeout(() => trail.remove(), 800);
+        }
+
+        function spawnBooster(typeData) {
+            const b = document.createElement('div');
+            b.className = 'booster-orb';
+            b.innerText = typeData.icon;
+            b.style.border = `3px solid ${typeData.borderColor}`;
+            b.style.boxShadow = `0 0 20px ${typeData.color}, inset 0 0 15px ${typeData.color}`;
+            document.body.appendChild(b);
+
+            const direction = Math.random() > 0.5 ? 1 : -1;
+            const startX = direction === 1 ? -50 : window.innerWidth + 50;
+            const endX = direction === 1 ? window.innerWidth + 50 : -50;
+            const startY = window.innerHeight * 0.2 + Math.random() * (window.innerHeight * 0.3);
+            const arcHeight = 30 + Math.random() * 150;
+            const duration = 4000 + Math.random() * 4000; 
+            
+            const startTime = performance.now();
+            let isActive = true;
+
+            // Используем pointerdown для максимальной отзывчивости на мобильных
+            b.addEventListener('pointerdown', (e) => {
+                if(!isActive) return;
+                isActive = false;
+                activateBoost(typeData, e.clientX, e.clientY);
+                b.style.transform = 'translate(-50%, -50%) scale(2)';
+                b.style.opacity = '0';
+                setTimeout(() => b.remove(), 200);
+            });
+
+            function animateBooster(now) {
+                if (!isActive) return;
+                const t = (now - startTime) / duration;
+                if (t > 1) {
+                    if(document.body.contains(b)) b.remove();
+                    return;
+                }
+                
+                const currentX = startX + (endX - startX) * t;
+                const currentY = startY - Math.sin(t * Math.PI) * arcHeight;
+                
+                b.style.left = `${currentX}px`;
+                b.style.top = `${currentY}px`;
+                
+                if (Math.random() < 0.4) createTrailParticle(currentX, currentY, typeData.color);
+
+                requestAnimationFrame(animateBooster);
+            }
+            requestAnimationFrame(animateBooster);
+        }
+
+        boostTypes.forEach(bt => {
+            function scheduleBooster() {
+                setTimeout(() => {
+                    spawnBooster(bt);
+                    scheduleBooster(); 
+                }, 10000 + Math.random() * 20000); 
+            }
+            scheduleBooster();
+        });
+
+        function addActiveBoostIcon(id, icon, text, durationMs) {
+            const el = document.createElement('div');
+            el.id = `boost-${id}`;
+            el.className = 'boost-icon bg-white/20 backdrop-blur-md px-3 sm:px-4 py-1 sm:py-2 rounded-xl border border-white/50 text-white font-bold flex flex-col items-center gap-1 shadow-[0_0_10px_rgba(255,255,255,0.3)] text-xs sm:text-base';
+            
+            el.innerHTML = `
+                <div class="flex items-center gap-1 sm:gap-2 w-full">
+                    <span class="text-xl sm:text-2xl">${icon}</span> <span>${text}</span>
+                </div>
+                <div class="boost-timer-bar" style="animation: shrinkBar ${durationMs}ms linear forwards;"></div>
+            `;
+            activeBoostsContainer.appendChild(el);
+            return el;
+        }
+
+        function activateBoost(typeData, mX, mY) {
+            playPowerupSound();
+            
+            if (typeData.id === 0) {
+                boostNoOverheat = true;
+                overheat = 0;
+                const duration = 10000;
+                const icon = addActiveBoostIcon('freeze', typeData.icon, typeData.name, duration);
+                createFloatingText(mX, mY, "Анти-перегрев!");
+                setTimeout(() => { boostNoOverheat = false; if(document.body.contains(icon)) icon.remove(); }, duration);
+            } 
+            else if (typeData.id === 1) {
+                boostDoubleScore = true;
+                const duration = 15000;
+                const icon = addActiveBoostIcon('x2', typeData.icon, typeData.name, duration);
+                createFloatingText(mX, mY, "x2 Очки!");
+                setTimeout(() => { boostDoubleScore = false; if(document.body.contains(icon)) icon.remove(); }, duration);
+            }
+            else if (typeData.id === 2) {
+                clickPower += 1;
+                createFloatingText(mX, mY, "+1 Мощь!");
+                
+                createShockwave(mX, mY, typeData.color, '1000px');
+                playTone(800, 'square', 0.5);
+                activeUFOs.forEach(ufo => {
+                    const dx = ufo.x - mX; const dy = ufo.y - mY;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    ufo.vx += (dx / dist) * 30; ufo.vy += (dy / dist) * 30;
+                    ufo.nextTargetTime = performance.now() + 2000;
+                });
+            }
+            else if (typeData.id === 3) {
+                createFloatingText(mX, mY, "Флот НЛО!");
+                spawnUFOFleet();
+            }
+            updateUI();
+        }
+
+        function spawnUFOFleet() {
+            const sX = tapTarget.getBoundingClientRect().left + tapTarget.getBoundingClientRect().width / 2;
+            const sY = tapTarget.getBoundingClientRect().top + (window.innerWidth < 640 ? 80 : 140); 
+            
+            for(let i=0; i<6; i++) {
+                setTimeout(() => {
+                    const fUfo = document.createElement('div');
+                    fUfo.className = 'ufo-entity'; fUfo.innerText = '🛸';
+                    fUfo.style.filter = 'drop-shadow(0 0 15px #4ade80) hue-rotate(90deg)'; 
+                    document.body.appendChild(fUfo);
+
+                    const duration = 5000; 
+                    const startTime = performance.now();
+                    const ufoData = { el: fUfo, lastShootTime: 0 }; 
+
+                    function animateFleetUFO(now) {
+                        const t = (now - startTime) / duration;
+                        if (t > 1) {
+                            fUfo.remove();
+                            return;
+                        }
+
+                        const startX = -100;
+                        const endX = window.innerWidth + 100;
+                        
+                        // Адаптивная петля
+                        const loopRadius = Math.min(350, window.innerWidth * 0.35);
+                        const loopHeight = Math.min(300, window.innerHeight * 0.25);
+                        
+                        const currentX = startX + (endX - startX) * t - Math.sin(t * Math.PI * 2) * loopRadius;
+                        const currentY = sY + 100 + Math.cos(t * Math.PI * 2) * loopHeight; 
+
+                        fUfo.style.left = currentX + 'px';
+                        fUfo.style.top = currentY + 'px';
+
+                        if (now - ufoData.lastShootTime > 500 && Math.random() < 0.2) {
+                            shootLaser(ufoData);
+                            ufoData.lastShootTime = now;
+                        }
+
+                        requestAnimationFrame(animateFleetUFO);
+                    }
+                    requestAnimationFrame(animateFleetUFO);
+
+                }, i * 200); 
+            }
+        }
+
+    </script>
+</body>
+</html>
